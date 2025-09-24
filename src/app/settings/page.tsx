@@ -1,0 +1,71 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { SettingsSidebar } from "@/components/test-settings/settingsSidebar"
+import { SettingsTabs } from "@/components/test-settings/settingsTab"
+import { GeneralSettings } from "@/components/test-settings/generalSettings"
+import { PersonalSettings } from "@/components/test-settings/personalSettings"
+import { SecuritySettings } from "@/components/test-settings/securitySettings"
+import { StripeConnectSettings } from "@/components/test-settings/stripeConnectSettings"
+import { NotificationProvider } from "@/components/NotificationProvider"
+import { ProtectedRoute } from "@/components/protected-routes/ProtectedRoute"
+import { getCurrentUser } from "@/lib/jwt"
+
+export default function SettingsPage() {
+  const [activeTab, setActiveTab] = useState("general")
+
+  // Check if user is an owner
+  const user = getCurrentUser()
+  const isOwner = user?.user_type === 'owner'
+  const isCustomer = user?.user_type === 'customer'
+
+  // Redirect non-owners away from stripe tab
+  useEffect(() => {
+    if (activeTab === "stripe" && !isOwner) {
+      setActiveTab("general")
+    }
+  }, [activeTab, isOwner])
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case "general":
+        return <GeneralSettings />
+      case "personal":
+        return <PersonalSettings />
+      case "security":
+        return <SecuritySettings />
+      case "stripe":
+        return isOwner ? <StripeConnectSettings /> : <GeneralSettings />
+      default:
+        return <GeneralSettings />
+    }
+  }
+
+  return (
+    <NotificationProvider>
+      <ProtectedRoute requireAuth={true}>
+      <div className="bg-background">
+        <div className={`mx-auto ${isCustomer ? 'max-w-7xl' : ''}`}>
+          <div className="bg-background px-6 py-6">
+            <div className="space-y-2">
+              <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+              <p className="text-muted-foreground">Manage your account settings and preferences</p>
+            </div>
+          </div>
+
+          <div className="md:hidden">
+            <SettingsTabs activeTab={activeTab} onTabChange={setActiveTab} />
+          </div>
+
+          <div className="flex">
+            <div className="hidden md:block">
+              <SettingsSidebar activeTab={activeTab} onTabChange={setActiveTab} />
+            </div>
+            <div className="flex-1 p-6">{renderContent()}</div>
+          </div>
+        </div>
+      </div>
+      </ProtectedRoute>
+    </NotificationProvider>
+  )
+}
